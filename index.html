@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flesh Dynamics: layered soft bodies that cut, tear and bleed, for Blender</title>
+<meta name="description" content="Flesh Dynamics simulates layered soft bodies in Blender on the GPU: skin, fat, muscle, bone and blood that blades cut, crushers flatten and bullets burst. 8 presets for any closed mesh, rigged characters in one click, 6 crushers, 19 materials and render looks for EEVEE and Cycles.">
+<meta property="og:title" content="Flesh Dynamics for Blender">
+<meta property="og:description" content="Layered soft bodies that cut, tear, crush and bleed, simulated on the GPU.">
+<meta property="og:image" content="https://blenderprocedural.github.io/flesh-dynamics/images/og.jpg">
+<meta name="theme-color" content="#07070a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d1101f'/%3E%3Cpath d='M5 21 27 11' stroke='%23f3efe8' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-standard-normal.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-ext-standard-normal.woff2) format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+</style>
+<script>
+  // Inside the store's iframe the page scales with the frame width (1rem = 1/52 of it, 16px at 832px), so its height
+  // is a fixed multiple of its width. ?embed=1 shows that scaled layout in a normal tab; opened directly it is a
+  // centred 832px column.
+  (function () {
+    var framed = window.self !== window.top;
+    var embed = framed || /[?&]embed=1/.test(location.search);
+    document.documentElement.className = (embed ? "embed" : "standalone") + (framed ? " framed" : "");
+  })();
+</script>
+<style>
+  :root {
+    --bg: #07070a; --raise: #0e0e12; --tile: #15151a;
+    --line: rgba(243, 239, 232, .11); --line2: rgba(243, 239, 232, .24);
+    --bone: #f3efe8; --text: #b9b5af; --dim: #87848b; --red: #d1101f; --hot: #ff5a66;
+    --hair: .0625rem; /* 1px at 832px: hairlines scale with the frame too */
+    --sans: Inter, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html.embed { font-size: calc(100vw / 52); }
+  html.framed, html.framed body { overflow: hidden; }
+  html.standalone body { padding: 2.5rem 0 4rem; }
+  @media (max-width: 880px) {
+    html.standalone { font-size: calc((100vw - 16px) / 52); }
+    html.standalone body { padding: 8px 0 24px; }
+  }
+  body { background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  .page { width: 52rem; margin: 0 auto; background: var(--bg); overflow: hidden; }
+  html.standalone .page { border-radius: .75rem; outline: var(--hair) solid var(--line); }
+  video, img { display: block; width: 100%; height: auto; background: var(--tile); }
+  a { color: var(--bone); text-decoration-color: var(--red); text-underline-offset: .2em; }
+  b, strong { color: var(--bone); font-weight: 600; }
+
+  /* head */
+  .head { padding: 3rem 2.5rem 2.5rem; }
+  .tag { display: flex; align-items: center; gap: .62rem; font-size: .74rem; line-height: 1; font-weight: 600;
+         letter-spacing: .2em; text-transform: uppercase; color: var(--bone); }
+  .tag i { width: .56rem; height: .56rem; background: var(--red); flex: none; }
+  .wm { margin-top: 2rem; line-height: 1; font-weight: 400; }
+  .cut { position: relative; display: block; width: max-content; font-size: 7.4rem; line-height: .8; font-weight: 900;
+         letter-spacing: -.035em; color: var(--bone); }
+  .cut b { display: block; font-weight: 900; }
+  .cut b:nth-child(1) { clip-path: polygon(-4% -20%, 104% -20%, 104% 43%, -4% 61%); }
+  .cut b:nth-child(2) { position: absolute; left: 0; top: 0; clip-path: polygon(-4% 61%, 104% 43%, 104% 120%, -4% 120%);
+                        transform: translate(.09em, .035em); }
+  .cut i { position: absolute; left: -5%; width: 114%; top: 52%; height: .034em; background: var(--red);
+           transform-origin: 50% 50%; transform: translate(.02em, -50%) rotate(-2.6deg); }
+  .sub { display: block; margin-top: 1.25rem; padding-left: .2rem; font-size: 1.2rem; line-height: 1; font-weight: 400;
+         letter-spacing: 1.03em; color: var(--text); }
+  .lede { margin-top: 1.9rem; font-size: 1.22rem; line-height: 1.5; color: var(--text); max-width: 42rem; }
+  .hero video { aspect-ratio: 16 / 9; cursor: pointer; }
+  .under { padding: .6rem 2.5rem 0; font-size: .8rem; line-height: 1.4; color: var(--dim); }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: .4rem 2.5rem 0;
+           box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--line); }
+  .facts div { padding: 1.5rem 0 1.4rem; }
+  .facts b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -.03em; font-weight: 800; }
+  .facts span { display: block; margin-top: .5rem; font-size: .9rem; color: var(--dim); }
+
+  /* sections */
+  .sec { padding: 3.6rem 2.5rem 0; }
+  .sec h2 { margin-top: 1.05rem; font-size: 2.7rem; line-height: 1.04; letter-spacing: -.03em; color: var(--bone); font-weight: 800; }
+  .sec > p { margin-top: 1.05rem; font-size: 1.05rem; max-width: 42rem; }
+  .shot { margin-top: 1.8rem; }
+  .shot img, .shot video, .tile video, .pair img { border-radius: .6rem; }
+  figcaption { margin-top: .55rem; font-size: .85rem; line-height: 1.4; color: var(--dim); }
+  .r169 { aspect-ratio: 16 / 9; } .r21 { aspect-ratio: 2 / 1; } .r11 { aspect-ratio: 1 / 1; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
+  .pair.first { margin-top: 1.8rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem .6rem; margin-top: 1.9rem; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem .6rem; margin-top: 1.9rem; }
+  .tile video { cursor: pointer; }
+  .tile figcaption { color: var(--bone); font-weight: 600; font-size: .98rem; line-height: 1.25; }
+  .tile figcaption i { font-style: normal; font-weight: 700; color: var(--hot); margin-right: .5rem; font-variant-numeric: tabular-nums; }
+  .tile figcaption span { display: block; margin-top: .25rem; font-size: .85rem; line-height: 1.4; font-weight: 400; color: var(--dim); }
+  .grid4 .tile figcaption { font-size: .86rem; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.4rem; margin-top: 2rem; }
+  .steps.three { grid-template-columns: repeat(3, 1fr); gap: 1.5rem 1.8rem; }
+  .steps h3 { font-size: 1.15rem; line-height: 1.2; color: var(--bone); font-weight: 700; }
+  .steps h3 i { font-style: normal; color: var(--hot); margin-right: .5rem; }
+  .steps p { margin-top: .45rem; font-size: .95rem; line-height: 1.55; }
+
+  /* the two videos with sound */
+  .player { position: relative; margin-top: 1.8rem; }
+  .player video { aspect-ratio: 16 / 9; border-radius: .6rem; background: #000; }
+  .fs { position: absolute; right: .8rem; top: .8rem; font: 600 .66rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase;
+        color: var(--bone); background: rgba(7, 7, 10, .7); box-shadow: inset 0 0 0 var(--hair) var(--line2); border: 0;
+        border-radius: 2rem; padding: .55rem .8rem; cursor: pointer; }
+  .fs:hover { background: var(--red); }
+
+  /* specs, footer */
+  dl { display: grid; grid-template-columns: 11rem 1fr; margin-top: 1.8rem; }
+  dt, dd { padding: .95rem 0; box-shadow: inset 0 var(--hair) 0 var(--line); font-size: .95rem; line-height: 1.55; }
+  dt { color: var(--bone); font-weight: 700; }
+  .more { margin-top: 1.9rem; display: flex; gap: .6rem; }
+  .btn { display: inline-block; font-size: .76rem; line-height: 1; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+         text-decoration: none; color: var(--bone); background: var(--red); border-radius: 2rem; padding: .9rem 1.3rem; }
+  .btn.ghost { background: none; box-shadow: inset 0 0 0 var(--hair) var(--line2); }
+  footer { margin: 3.2rem 2.5rem 0; padding: 1.3rem 0 0; box-shadow: inset 0 var(--hair) 0 var(--line);
+           font-size: .85rem; color: var(--dim); display: flex; justify-content: space-between; }
+  .made { padding: .7rem 2.5rem 1.5rem; font-size: .62rem; line-height: 1.4; color: #5e5b62; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <p class="tag"><i></i>Add-on for Blender · version 1.6.0</p>
+    <h1 class="wm" aria-label="Flesh Dynamics">
+      <span class="cut" aria-hidden="true"><b>FLESH</b><b>FLESH</b><i></i></span>
+      <span class="sub" aria-hidden="true">DYNAMICS</span>
+    </h1>
+    <p class="lede">Soft bodies made of layers: skin, fat, muscle, bone and blood that blades cut, crushers flatten and
+      bullets burst open, simulated on the GPU inside Blender. Start from any closed mesh with a preset, or turn a
+      rigged, animated character into a full gore simulation with one click.</p>
+  </header>
+  <div class="hero" id="hero">
+    <video data-src="media/wires.mp4" data-poster="images/p/wires.jpg" muted loop playsinline preload="none" aria-label="A running character is cut by four wires and falls apart"></video>
+  </div>
+  <p class="under">A downloaded character runs into four wires. Simulated and cached by the add-on, rendered in Cycles with motion blur.</p>
+  <div class="facts">
+    <div><b>8</b><span>presets</span></div>
+    <div><b>6</b><span>crushers</span></div>
+    <div><b>19</b><span>materials</span></div>
+    <div><b>17</b><span>render looks</span></div>
+  </div>
+
+  <section class="sec" id="video">
+    <p class="tag"><i></i>Video · 1:30 · with sound</p>
+    <h2>Ninety seconds of it.</h2>
+    <p>Seventeen renders, the interface and the node editor. Every scene was simulated and cached by the add-on, then
+      rendered in Cycles with motion blur; the interface part is a time-lapse of a real run.</p>
+    <div class="player" data-page="video.html">
+      <video controls playsinline preload="none" data-poster="images/promo_poster.jpg" src="media/promo.mp4" aria-label="Flesh Dynamics promo video"></video>
+      <button class="fs" type="button">&#x26F6;&nbsp; Full screen</button>
+    </div>
+  </section>
+
+  <section class="sec" id="characters">
+    <p class="tag"><i></i>Rigged characters</p>
+    <h2>A rigged character becomes flesh and bone.</h2>
+    <p>Select the character at the frame where the simulation should take over and press <b>Create</b>. The add-on
+      builds a skeleton, a skull with a brain and a torso cavity with organs, guts and blood from the armature, puts
+      skin, fat and muscle on the mesh, and keeps the character's own materials and textures on the skin. Nothing has
+      to be prepared: no vertex groups, no extra meshes.</p>
+    <figure class="shot">
+      <video class="r169" data-src="media/waist.mp4" data-poster="images/p/waist.jpg" muted loop playsinline preload="none" aria-label="A character cut at the waist: the upper half crawls on with its arms"></video>
+      <figcaption>Cut at the waist by one wire: the legs drop, the upper half lands and drags itself on with its arms.</figcaption>
+    </figure>
+    <div class="steps">
+      <div><h3><i>1</i>It keeps moving</h3><p>With <b>Keep Animating</b> the body follows its animation after the
+        take-over, also once it has fallen or lost parts. What is cut off, torn or crushed lets go.</p></div>
+      <div><h3><i>2</i>Fall, crawl or ragdoll</h3><p>Once fallen, a human rig crawls on with its arms, writhes or keeps
+        its animation. <b>On Hit</b> can make it fall, or go limp as a ragdoll thrown by the hit, with the joint
+        ranges of its armature.</p></div>
+      <div><h3><i>3</i>Humans and creatures</h3><p>Bones are found by name: the Mixamo, Unreal, Rigify, Character
+        Creator, VRoid and DAZ Genesis schemes are recognised (only Mixamo characters were tried with real files). An
+        animal or a monster gets its inside from the bones that move its skin.</p></div>
+      <div><h3><i>4</i>Cuts show the inside</h3><p>Cut and torn faces render as raw tissue: muscle fibre, fat and
+        spongy bone under a film of blood, with wet blood pooled on them, in EEVEE and Cycles.</p></div>
+    </div>
+    <figure class="shot">
+      <img src="images/cut_faces.jpg" width="1664" height="832" alt="The pieces of a character after four wire cuts, every cut face showing muscle, fat and bone" loading="lazy">
+      <figcaption>After the four wires: every cut face shows the layers under the skin.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" id="crushers">
+    <p class="tag"><i></i>Crushers</p>
+    <h2>Six crushers, aimed and timed for you.</h2>
+    <p>Pick one from the menu and it is built around the simulation: aimed at where the object is at the start frame
+      and timed from how fast it moves. Crushers work on any simulation, not only on characters, and stay ordinary
+      animated objects that you can move, retime or swap. What follows is physics, not an animation of the result:
+      flesh is squeezed until its bonds tear, bones break, the cavity bursts and the blood runs out.</p>
+    <div class="grid2">
+      <figure class="tile"><video class="r169" data-src="media/block.mp4" data-poster="images/p/block.jpg" muted loop playsinline preload="none" aria-label="Falling Block crusher"></video><figcaption><i>01</i>Falling Block<span>A concrete block falls from rest and crushes it into the ground.</span></figcaption></figure>
+      <figure class="tile"><video class="r169" data-src="media/press.mp4" data-poster="images/p/press.jpg" muted loop playsinline preload="none" aria-label="Hydraulic Press crusher"></video><figcaption><i>02</i>Hydraulic Press<span>A steel plate comes down, squeezes it flat, holds and goes up again.</span></figcaption></figure>
+      <figure class="tile"><video class="r169" data-src="media/ball.mp4" data-poster="images/p/ball.jpg" muted loop playsinline preload="none" aria-label="Wrecking Ball crusher"></video><figcaption><i>03</i>Wrecking Ball<span>A steel ball on a chain swings in as a real pendulum.</span></figcaption></figure>
+      <figure class="tile"><video class="r169" data-src="media/roller.mp4" data-poster="images/p/roller.jpg" muted loop playsinline preload="none" aria-label="Road Roller crusher"></video><figcaption><i>04</i>Road Roller<span>A heavy steel drum rolls over it from behind and flattens it.</span></figcaption></figure>
+      <figure class="tile"><video class="r169" data-src="media/walls.mp4" data-poster="images/p/walls.jpg" muted loop playsinline preload="none" aria-label="Closing Walls crusher"></video><figcaption><i>05</i>Closing Walls<span>Two steel walls close in from the sides, hold and open again.</span></figcaption></figure>
+      <figure class="tile"><video class="r169" data-src="media/gunfire.mp4" data-poster="images/p/gunfire.jpg" muted loop playsinline preload="none" aria-label="Gunfire"></video><figcaption><i>06</i>Gunfire<span>Four hits, five frames apart; each one bursts it open where it lands.</span></figcaption></figure>
+    </div>
+    <div class="pair first">
+      <figure><img src="images/press_before.jpg" width="1664" height="832" alt="A character standing under the plate of a hydraulic press" loading="lazy"><figcaption>Hydraulic Press, before.</figcaption></figure>
+      <figure><img src="images/press_after.jpg" width="1664" height="832" alt="The same character crushed flat under the plate, blood running out" loading="lazy"><figcaption>And after.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec" id="presets">
+    <p class="tag"><i></i>Presets</p>
+    <h2>Eight presets for any closed mesh.</h2>
+    <p>Select a mesh, pick a preset from the gallery and press <b>Create Layered Simulation</b>. The preset sizes its
+      layers, blade, ground, domain and particle spacing from your object, and adds the output surfaces with their
+      render materials, a camera and lights.</p>
+    <div class="grid4">
+      <figure class="tile"><video class="r11" data-src="media/liquid_shell.mp4" data-poster="images/p/liquid_shell.jpg" muted loop playsinline preload="none" aria-label="Liquid-Filled Soft Shell preset"></video><figcaption>Liquid-Filled Soft Shell</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/anatomy.mp4" data-poster="images/p/anatomy.jpg" muted loop playsinline preload="none" aria-label="Anatomy Cutaway preset"></video><figcaption>Anatomy Cutaway</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/blade_drop.mp4" data-poster="images/p/blade_drop.jpg" muted loop playsinline preload="none" aria-label="Drop Onto Blade preset"></video><figcaption>Drop Onto Blade</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/jelly_slice.mp4" data-poster="images/p/jelly_slice.jpg" muted loop playsinline preload="none" aria-label="Layered Jelly Slice preset"></video><figcaption>Layered Jelly Slice</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/candy_cut.mp4" data-poster="images/p/candy_cut.jpg" muted loop playsinline preload="none" aria-label="Filled Candy Cut preset"></video><figcaption>Filled Candy Cut</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/stretch_tear.mp4" data-poster="images/p/stretch_tear.jpg" muted loop playsinline preload="none" aria-label="Stretch And Tear preset"></video><figcaption>Stretch And Tear</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/water_balloon.mp4" data-poster="images/p/water_balloon.jpg" muted loop playsinline preload="none" aria-label="Water Balloon Impact preset"></video><figcaption>Water Balloon Impact</figcaption></figure>
+      <figure class="tile"><video class="r11" data-src="media/tubes.mp4" data-poster="images/p/tubes.jpg" muted loop playsinline preload="none" aria-label="Internal Tubes And Liquid preset"></video><figcaption>Internal Tubes And Liquid</figcaption></figure>
+    </div>
+    <figure class="shot">
+      <img src="images/ui_gallery.jpg" width="1485" height="860" alt="The preset gallery of Flesh Dynamics open in the sidebar of the 3D viewport" loading="lazy">
+      <figcaption>The preset gallery in the sidebar.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" id="layers">
+    <p class="tag"><i></i>Layers and fills</p>
+    <h2>Layers that follow your shape.</h2>
+    <p>A <b>Layer Stack</b> says what an object is made of from the surface inwards: each layer has a thickness and a
+      material, and the last one fills the rest. <b>Internal fills</b> add organs, pockets of liquid, liquid-filled
+      vessels or fibres. Blades and wires cut the bonds they cross, stretching past a material's Tear Stretch breaks
+      them, and the surfaces are rebuilt on every frame with the cuts kept open.</p>
+    <figure class="shot">
+      <img src="images/layers.jpg" width="1664" height="832" alt="An ellipsoid cut open by a blade: skin, fat and muscle around a cavity with organs, guts and blood" loading="lazy">
+      <figcaption>Anatomy Cutaway: skin, fat and muscle around a cavity of blood that holds organs and coiled guts.</figcaption>
+    </figure>
+    <div class="pair">
+      <figure><img src="images/tubes.jpg" width="1664" height="832" alt="A block of soft tissue cut in two, liquid running from the cut vessels inside" loading="lazy"><figcaption>Internal Tubes And Liquid.</figcaption></figure>
+      <figure><img src="images/liquid_shell.jpg" width="1664" height="832" alt="A soft shell cut in two by a blade, its liquid core running out" loading="lazy"><figcaption>Liquid-Filled Soft Shell.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow">
+    <p class="tag"><i></i>Workflow</p>
+    <h2>Preview first, then bake.</h2>
+    <p>The preview runs with eight times fewer particles while the timeline follows the frames as they are computed.
+      When it looks right, <b>Bake Final</b> writes every frame to a cache next to your .blend file. A stopped run
+      resumes where it stopped, and rendering always reads the cache.</p>
+    <figure class="shot">
+      <img src="images/ui_viewport.jpg" width="1575" height="932" alt="The 3D viewport with a baked simulation and the Flesh Dynamics sidebar showing the bake report" loading="lazy">
+      <figcaption>After a final bake: 150,169 particles, 46 simulated frames in 73 s on an RTX 5080.</figcaption>
+    </figure>
+    <div class="steps three">
+      <div><h3><i>1</i>Select</h3><p>A closed mesh at its real size, or a rigged, animated character.</p></div>
+      <div><h3><i>2</i>Create</h3><p>Pick a preset or a crusher and press Create.</p></div>
+      <div><h3><i>3</i>Adjust</h3><p>Layers, materials, blades and colliders, in the sidebar or as nodes.</p></div>
+      <div><h3><i>4</i>Play Preview</h3><p>A coarse run that you can stop and resume.</p></div>
+      <div><h3><i>5</i>Bake Final</h3><p>Full quality, cached frame by frame.</p></div>
+      <div><h3><i>6</i>Render or export</h3><p>EEVEE or Cycles with motion blur, or one Alembic file.</p></div>
+    </div>
+    <figure class="shot">
+      <img src="images/ui_nodes.jpg" width="1575" height="932" alt="The Flesh Dynamics node editor with Mesh Source, Layer Stack, Material, Cutter and Solver nodes" loading="lazy">
+      <figcaption>Every simulation is a node tree in an editor of its own, with 13 node types: Simulation Settings, Mesh Source, Layer Stack, Internal Fill, Material, Cutter, Collider, Gravity / Force, Pin / Attachment, Region / Field, Solver, Surface Output and Cache Output. The sidebar shows the same data.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" id="tutorial">
+    <p class="tag"><i></i>Tutorial · 2:17 · with sound</p>
+    <h2>The quick start, in two minutes.</h2>
+    <p>Installing the extension, a preset from a mesh to a baked simulation in eight steps, the node editor and a
+      rigged character. The parts where the computer works are time-lapses and say so on screen.</p>
+    <div class="player" data-page="video.html?v=tutorial">
+      <video controls playsinline preload="none" data-poster="images/tutorial_poster.jpg" src="media/tutorial.mp4" aria-label="Flesh Dynamics quick start tutorial"></video>
+      <button class="fs" type="button">&#x26F6;&nbsp; Full screen</button>
+    </div>
+  </section>
+
+  <section class="sec" id="specs">
+    <p class="tag"><i></i>Details</p>
+    <h2>What you get.</h2>
+    <dl>
+      <dt>Solver</dt><dd>MLS-MPM with APIC transfer, written as compute shaders for Blender's own gpu module (OpenGL 4.3
+        compute or Vulkan), with a much slower NumPy fallback on the CPU. No internet connection, account, Python
+        package or command-line step.</dd>
+      <dt>Building blocks</dt><dd>Up to 12 layers and 6 internal fills per object, 16 materials, 4 blades or wires,
+        8 colliders, 4 forces and 4 pins per simulation, as nodes or in the sidebar.</dd>
+      <dt>Characters</dt><dd>Create Character Simulation for human rigs and creatures; Keep Animating; Crawl, Writhe,
+        Fall When Hit and Ragdoll When Hit; the character's own skin kept; slow motion set up for you.</dd>
+      <dt>Crushers</dt><dd>Falling Block, Hydraulic Press, Wrecking Ball, Road Roller, Closing Walls and Gunfire.</dd>
+      <dt>Materials</dt><dd>19 library profiles: Skin, Fat, Muscle / Flesh, Organ, Gut, Vessel Wall, Bone, Blood, Soft
+        Jelly, Firm Jelly, Soft Rubber, Fruit Peel, Fruit Pulp, Candy Shell, Clay, Caramel, Honey, Juice and Slime.</dd>
+      <dt>Rendering</dt><dd>17 looks for EEVEE and Cycles with wound detail on cut faces, motion blur in both, and a
+        studio camera with lights in three moods: Studio, Horror and Daylight HDRI.</dd>
+      <dt>Cache and export</dt><dd>Preview and final caches, exact resume, the same result on the same computer every
+        time, and Alembic export of the surfaces for other software.</dd>
+      <dt>Speed</dt><dd>On an RTX 5080, in the benchmark scene at final quality: 0.07 s per frame for 30 thousand
+        particles, 1.1 s for 300 thousand and 5.5 s for a million, which takes about 1 GB of GPU memory. No size is
+        promised to run in real time; fine resolutions take minutes to hours.</dd>
+      <dt>Tested on</dt><dd>Blender 5.3.0 on Windows 11 with an NVIDIA GeForce RTX 5080: Vulkan, OpenGL and the CPU
+        fallback. The extension installs on Blender 4.5 LTS and newer, but version 1.6.0 was not run on versions
+        before 5.3. Other GPUs, macOS and Linux are untested.</dd>
+      <dt>In the download</dt><dd>The extension (flesh_dynamics-1.6.0.zip) and 11 demo scenes: one per preset and
+        three character scenes built on a simple procedural figure made for them.</dd>
+      <dt>Shown here</dt><dd>The characters in these videos are downloaded models that show what the add-on does
+        with a character of yours. They are not part of the download.</dd>
+      <dt>Licence</dt><dd>GPL-3.0-or-later. The Python and shader source is in the zip; it holds no third-party code
+        or assets.</dd>
+    </dl>
+    <p class="more"><a class="btn" href="docs.html">Read the documentation</a><a class="btn ghost" href="docs.html#known-limitations">Known limitations</a></p>
+  </section>
+
+  <footer><span>Flesh Dynamics 1.6.0 for Blender</span><span>&copy; BlenderProcedural. All rights reserved.</span></footer>
+  <p class="made">Made with AI.</p>
+</div>
+<script>
+  // Loops load their poster when their section comes near the screen and play only while they are on it; off screen
+  // they let go of their video again, so the browser never holds more than a screenful of players. Reduced motion:
+  // posters only, a click plays.
+  (function () {
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var all = [].slice.call(document.querySelectorAll("video[data-poster]"));
+    var loops = all.filter(function (v) { return v.hasAttribute("data-src"); });
+    function poster(v) { if (!v.getAttribute("poster")) { v.setAttribute("poster", v.getAttribute("data-poster")); } }
+    function play(v) {
+      poster(v);
+      if (!v.getAttribute("src")) { v.setAttribute("src", v.getAttribute("data-src")); }
+      var p = v.play(); if (p && p.catch) { p.catch(function () {}); }
+    }
+    function drop(v) { if (v.getAttribute("src")) { v.pause(); v.removeAttribute("src"); v.load(); } }
+    loops.forEach(function (v) { v.addEventListener("click", function () { if (v.paused) { play(v); } else { v.pause(); } }); });
+    if (!("IntersectionObserver" in window)) { all.forEach(poster); if (!still) { loops.forEach(play); } return; }
+    // posters go by section: a cross-origin frame gets no rootMargin, and a section is taller than its videos
+    var near = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) { return; }
+        [].slice.call(e.target.querySelectorAll("video[data-poster]")).forEach(poster);
+        near.unobserve(e.target);
+      });
+    }, { rootMargin: "1200px 0px" });
+    [].slice.call(document.querySelectorAll(".hero, .sec")).forEach(function (s) { near.observe(s); });
+    var on = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { if (!still) { play(e.target); } } else { drop(e.target); } });
+    }, { rootMargin: "250px 0px" });
+    loops.forEach(function (v) { on.observe(v); });
+  })();
+  // the two videos with sound: one plays at a time. Full screen works in place where the page may use it; the
+  // store's frame does not allow it, so there the video opens on a page of its own, from the same moment.
+  (function () {
+    var players = [].slice.call(document.querySelectorAll(".player"));
+    var vids = players.map(function (p) { return p.querySelector("video"); });
+    players.forEach(function (pl, i) {
+      var v = vids[i], b = pl.querySelector(".fs");
+      v.addEventListener("play", function () { vids.forEach(function (o) { if (o !== v) { o.pause(); } }); });
+      if (!document.fullscreenEnabled) { v.setAttribute("controlsList", "nofullscreen"); }
+      b.addEventListener("click", function () {
+        if (document.fullscreenEnabled && v.requestFullscreen) { v.requestFullscreen(); return; }
+        if (document.fullscreenEnabled === undefined && v.webkitEnterFullscreen) {   // iPhone
+          try { v.webkitEnterFullscreen(); return; } catch (err) {}
+        }
+        v.pause();
+        window.open(pl.getAttribute("data-page") + "#t=" + Math.floor(v.currentTime || 0), "_blank", "noopener");
+      });
+    });
+  })();
+  // inside an iframe: other pages open in a new tab, and the height goes to the parent
+  (function () {
+    if (window.self === window.top) return;
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a");
+      if (!a || (a.getAttribute("href") || "").charAt(0) === "#") return;
+      a.target = "_blank"; a.rel = "noopener";
+    });
+    // The frame's height is a fixed multiple of its width, measured at 832px. In a narrower frame the lines break at
+    // other words and the page comes out up to about 1 % taller; it is then scaled down by that much, so that its
+    // end is not cut off.
+    var page = document.querySelector(".page");
+    function fit() {
+      var room = window.innerHeight, tall = page.offsetHeight, k = room / tall, cut = tall > room + 1;
+      var scale = cut && k > 0.8;
+      page.style.transformOrigin = "50% 0";
+      page.style.transform = scale ? "scale(" + k + ")" : "";
+      document.body.style.height = scale ? room + "px" : "";    // nothing left to scroll to under the scaled page
+      // a frame far too short for the page (its height did not come from the embed code): the page scrolls in it
+      document.documentElement.style.overflowY = (cut && !scale) ? "auto" : "";
+    }
+    function post() {
+      fit();
+      try { parent.postMessage({ type: "flesh-dynamics-height", height: page.offsetHeight }, "*"); } catch (err) {}
+    }
+    window.addEventListener("load", post);
+    window.addEventListener("resize", post);
+    if (window.ResizeObserver) { new ResizeObserver(post).observe(page); }
+  })();
+</script>
+</body>
+</html>
