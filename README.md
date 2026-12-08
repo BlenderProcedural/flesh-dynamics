@@ -21,14 +21,14 @@ included here.
 
 Inside an iframe the page scales with the frame's width (the whole layout is in `rem`, and `1rem` is 1/52 of the
 frame width), so its height is very nearly a fixed multiple of its width. The `aspect-ratio` style gives the iframe
-the page's height at 832 px, 10730 px; `height` is only a fallback. In a narrower frame the lines break at other
+the page's height at 832 px, 11003 px; `height` is only a fallback. In a narrower frame the lines break at other
 words and the page comes out up to about 1 % taller: it then scales itself down by that much, so its end is never cut
 off. Links to other pages open in a new tab, and the page posts its height to the parent as
 `{type: "flesh-dynamics-height", height}`.
 
 ```html
-<iframe src="https://blenderprocedural.github.io/flesh-dynamics/" title="Flesh Dynamics" width="100%" height="10730"
-  frameborder="0" allowfullscreen style="width:100%;height:auto;aspect-ratio:832/10730;border:0;display:block"></iframe>
+<iframe src="https://blenderprocedural.github.io/flesh-dynamics/" title="Flesh Dynamics" width="100%" height="11003"
+  frameborder="0" allowfullscreen style="width:100%;height:auto;aspect-ratio:832/11003;border:0;display:block"></iframe>
 ```
 
 `embed-preview.html` shows the frame at two column widths. After a change to the page, measure its height again in a

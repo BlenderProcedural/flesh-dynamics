@@ -52,26 +52,44 @@
   a { color: var(--bone); text-decoration-color: var(--red); text-underline-offset: .2em; }
   b, strong { color: var(--bone); font-weight: 600; }
 
-  /* head */
-  .head { padding: 3rem 2.5rem 2.5rem; }
+  /* top: the cover's render, the wordmark on its empty left */
+  .top { position: relative; height: 29rem; overflow: hidden; background: #0b0608; }
+  .top .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%;
+              background: none; }
+  .top::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+                background: linear-gradient(90deg, rgba(5, 5, 7, .72) 0%, rgba(5, 5, 7, .5) 36%, rgba(5, 5, 7, 0) 60%),
+                            radial-gradient(90% 46% at 14% 100%, rgba(5, 5, 7, .92) 0%, rgba(5, 5, 7, .7) 45%, rgba(5, 5, 7, 0) 100%),
+                            linear-gradient(180deg, rgba(5, 5, 7, .3) 0%, rgba(5, 5, 7, 0) 18%);
+                box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--line); }
+  .top .in { position: absolute; z-index: 1; left: 2.5rem; top: 0; height: 100%; display: flex; flex-direction: column;
+             justify-content: center; }
+  .lock { width: max-content; }
   .tag { display: flex; align-items: center; gap: .62rem; font-size: .74rem; line-height: 1; font-weight: 600;
          letter-spacing: .2em; text-transform: uppercase; color: var(--bone); }
   .tag i { width: .56rem; height: .56rem; background: var(--red); flex: none; }
-  .wm { margin-top: 2rem; line-height: 1; font-weight: 400; }
-  .cut { position: relative; display: block; width: max-content; font-size: 7.4rem; line-height: .8; font-weight: 900;
+  .top .tag { margin-left: .86rem; width: 0; white-space: nowrap; }   /* above the cut: as far right as the upper
+                                                                         half of FLESH; no part in the block's width */
+  .top .tag i { box-shadow: 0 0 .5rem rgba(255, 40, 60, .7); }
+  .wm { margin-top: 1.5rem; line-height: 1; font-weight: 400; }
+  .cut { position: relative; display: block; width: max-content; font-size: 6.6rem; line-height: .8; font-weight: 900;
          letter-spacing: -.035em; color: var(--bone); }
   .cut b { display: block; font-weight: 900; }
-  .cut b:nth-child(1) { clip-path: polygon(-4% -20%, 104% -20%, 104% 43%, -4% 61%); }
-  .cut b:nth-child(2) { position: absolute; left: 0; top: 0; clip-path: polygon(-4% 61%, 104% 43%, 104% 120%, -4% 120%);
-                        transform: translate(.09em, .035em); }
-  .cut i { position: absolute; left: -5%; width: 114%; top: 52%; height: .034em; background: var(--red);
-           transform-origin: 50% 50%; transform: translate(.02em, -50%) rotate(-2.6deg); }
-  .sub { display: block; margin-top: 1.25rem; padding-left: .2rem; font-size: 1.2rem; line-height: 1; font-weight: 400;
-         letter-spacing: 1.03em; color: var(--text); }
-  .lede { margin-top: 1.9rem; font-size: 1.22rem; line-height: 1.5; color: var(--text); max-width: 42rem; }
+  .cut b:nth-child(1) { clip-path: polygon(-10% -20%, 110% -20%, 110% 36.2%, -10% 36.2%); transform: translate(.13em, -.02em); }
+  .cut b:nth-child(2) { position: absolute; left: 0; top: 0; clip-path: polygon(-10% 39.4%, 110% 39.4%, 110% 120%, -10% 120%);
+                        transform: translate(0, .02em); }
+  .cut i { position: absolute; left: -7%; width: 118.5%; top: 37.8%; height: .027em; background: #ff2c3f;
+           transform: translateY(-50%); box-shadow: 0 0 .09em rgba(255, 60, 80, .95), 0 0 .42em rgba(209, 16, 31, .75); }
+  .sub { display: block; margin-top: 1.4rem; font-size: 1.66rem; line-height: 1; font-weight: 300; color: var(--bone);
+         text-align: justify; text-align-last: justify; white-space: nowrap; }
+  .verbs { display: flex; justify-content: space-between; align-items: center; margin-top: 1.7rem; font-size: 1.06rem;
+           line-height: 1; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--bone); }
+  .verbs span:last-child { margin-right: -.13em; }
+  .verbs i { width: .32rem; height: .32rem; background: var(--red); flex: none; }
+  .lede { margin: 2.4rem 2.5rem 0; font-size: 1.22rem; line-height: 1.5; color: var(--text); max-width: 42rem; }
+  .hero { margin-top: 2.4rem; }
   .hero video { aspect-ratio: 16 / 9; cursor: pointer; }
   .under { padding: .6rem 2.5rem 0; font-size: .8rem; line-height: 1.4; color: var(--dim); }
-  .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: .4rem 2.5rem 0;
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1.1rem 2.5rem 0;
            box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--line); }
   .facts div { padding: 1.5rem 0 1.4rem; }
   .facts b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -.03em; font-weight: 800; }
@@ -123,26 +141,32 @@
 </head>
 <body>
 <div class="page">
-  <header class="head">
-    <p class="tag"><i></i>Add-on for Blender · version 1.6.0</p>
-    <h1 class="wm" aria-label="Flesh Dynamics">
-      <span class="cut" aria-hidden="true"><b>FLESH</b><b>FLESH</b><i></i></span>
-      <span class="sub" aria-hidden="true">DYNAMICS</span>
-    </h1>
-    <p class="lede">Soft bodies made of layers: skin, fat, muscle, bone and blood that blades cut, crushers flatten and
-      bullets burst open, simulated on the GPU inside Blender. Start from any closed mesh with a preset, or turn a
-      rigged, animated character into a full gore simulation with one click.</p>
+  <header class="top">
+    <img class="art" src="images/hero.jpg" width="2080" height="1040" alt="A creature caught in four wires, cut apart, every cut face showing the flesh under its skin">
+    <div class="in">
+      <div class="lock">
+        <p class="tag"><i></i>Add-on for Blender · version 1.6.0</p>
+        <h1 class="wm" aria-label="Flesh Dynamics">
+          <span class="cut" aria-hidden="true"><b>FLESH</b><b>FLESH</b><i></i></span>
+          <span class="sub" aria-hidden="true">D Y N A M I C S</span>
+        </h1>
+        <p class="verbs" aria-label="Cut, crush, shoot, tear"><span>Cut</span><i></i><span>Crush</span><i></i><span>Shoot</span><i></i><span>Tear</span></p>
+      </div>
+    </div>
   </header>
-  <div class="hero" id="hero">
-    <video data-src="media/wires.mp4" data-poster="images/p/wires.jpg" muted loop playsinline preload="none" aria-label="A running character is cut by four wires and falls apart"></video>
-  </div>
-  <p class="under">A downloaded character runs into four wires. Simulated and cached by the add-on, rendered in Cycles with motion blur.</p>
+  <p class="lede">Soft bodies made of layers: skin, fat, muscle, bone and blood that blades cut, crushers flatten and
+    bullets burst open, simulated on the GPU inside Blender. Start from any closed mesh with a preset, or turn a
+    rigged, animated character into a full gore simulation with one click.</p>
   <div class="facts">
     <div><b>8</b><span>presets</span></div>
     <div><b>6</b><span>crushers</span></div>
     <div><b>19</b><span>materials</span></div>
     <div><b>17</b><span>render looks</span></div>
   </div>
+  <div class="hero" id="hero">
+    <video data-src="media/wires.mp4" data-poster="images/p/wires.jpg" muted loop playsinline preload="none" aria-label="A running character is cut by four wires and falls apart"></video>
+  </div>
+  <p class="under">The same simulation in motion, in studio light: a downloaded character runs into four wires. Simulated and cached by the add-on, rendered in Cycles with motion blur.</p>
 
   <section class="sec" id="video">
     <p class="tag"><i></i>Video · 1:30 · with sound</p>
